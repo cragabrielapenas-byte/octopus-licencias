@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Licencias · Grupo Octopus</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --surface2: #edeae4;
+    --border: #ddd9d2;
+    --text: #1a1714;
+    --text2: #6b6560;
+    --accent: #2d5a4e;
+    --accent-light: #e8f0ee;
+    --accent2: #c17f3a;
+    --pending: #d97706;
+    --pending-bg: #fef3c7;
+    --approved: #059669;
+    --approved-bg: #d1fae5;
+    --rejected: #dc2626;
+    --rejected-bg: #fee2e2;
+  }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header { background: var(--accent); padding: 20px 28px; display: flex; align-items: center; gap: 14px; }
+  header .emoji { font-size: 30px; }
+  header h1 { font-size: 18px; font-weight: 700; color: #fff; letter-spacing: -0.3px; }
+  header p { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+
+  main { padding: 24px 28px; max-width: 980px; margin: 0 auto; }
+
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 22px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-value { font-size: 24px; font-weight: 700; color: var(--text); margin-top: 4px; font-family: 'DM Mono', monospace; }
+  .stat-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  .tab-row { display: flex; gap: 4px; background: var(--surface2); border-radius: 10px; padding: 4px; margin-bottom: 20px; width: fit-content; border: 1px solid var(--border); }
+  .tab-btn { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600; padding: 7px 16px; border-radius: 7px; border: none; cursor: pointer; transition: all 0.15s; background: transparent; color: var(--text2); }
+  .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+
+  .section-title { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+  .collab-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 28px; }
+  .collab-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: all 0.15s; }
+  .collab-card:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(45,90,78,0.12); }
+  .collab-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .collab-name { font-size: 14px; font-weight: 700; color: var(--text); }
+
+  .dept-badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .dept-Diseño       { background: #ede9fe; color: #6d28d9; }
+  .dept-Cuentas      { background: #e0f2fe; color: #0369a1; }
+  .dept-Producciones { background: #fef3c7; color: #b45309; }
+  .dept-Dirección    { background: #f0ede8; color: #1a1714; border: 1px solid #ccc; }
+
+  .progress-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .progress-label strong { color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; }
+  .progress-bar { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.4s ease; }
+  .progress-fill.warn   { background: var(--accent2); }
+  .progress-fill.danger { background: var(--rejected); }
+  .card-sub { font-size: 11px; color: var(--text2); margin-top: 6px; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin-bottom: 24px; }
+  .panel-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+
+  .form-row { display: grid; gap: 12px; margin-bottom: 14px; }
+  .form-row.two   { grid-template-columns: 1fr 1fr; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.one   { grid-template-columns: 1fr; }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 12px;
+    border: 1.5px solid var(--border); border-radius: 8px; background: var(--bg);
+    color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .form-group textarea { resize: vertical; min-height: 64px; }
+
+  /* FRACCIONES */
+  .fracciones-wrap { margin-bottom: 14px; }
+  .fraccion-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .fraccion-calc { font-size: 12px; color: var(--accent); font-weight: 600; font-family: 'DM Mono', monospace; padding: 9px 0 0 0; }
+  .btn-remove-frac {
+    font-size: 16px; background: none; border: none; cursor: pointer;
+    color: var(--text2); line-height: 1; padding: 8px 4px; align-self: end;
+    transition: color 0.15s;
+  }
+  .btn-remove-frac:hover { color: var(--rejected); }
+  .btn-add-frac {
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700;
+    padding: 8px 14px; border-radius: 8px; border: 1.5px dashed var(--border);
+    background: transparent; color: var(--text2); cursor: pointer; transition: all 0.15s;
+    width: fit-content;
+  }
+  .btn-add-frac:hover { border-color: var(--accent); color: var(--accent); }
+
+  .days-calc {
+    background: var(--accent-light); border: 1px solid #a7c4bc; border-radius: 8px;
+    padding: 10px 14px; font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 14px;
+  }
+
+  .btn { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 700; padding: 10px 22px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.15s; }
+  .btn-primary   { background: var(--accent); color: #fff; }
+  .btn-primary:hover  { background: #224a40; }
+  .btn-secondary { background: var(--surface2); color: var(--text2); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger    { background: var(--rejected-bg); color: var(--rejected); }
+  .btn-danger:hover { background: var(--rejected); color: #fff; }
+
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+  .filter-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-select { font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 7px 12px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); outline: none; cursor: pointer; }
+  .filter-select:focus { border-color: var(--accent); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { text-align: left; font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 12px; border-bottom: 1.5px solid var(--border); background: var(--bg); white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:hover { background: var(--surface2); }
+  tbody td { padding: 11px 12px; vertical-align: middle; }
+
+  .status-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+  .status-pendiente { background: var(--pending-bg); color: var(--pending); }
+  .status-aprobada  { background: var(--approved-bg); color: var(--approved); }
+  .status-rechazada { background: var(--rejected-bg); color: var(--rejected); }
+
+  .action-btn { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.1s; font-family: 'DM Sans', sans-serif; }
+  .action-approve { background: var(--approved-bg); color: var(--approved); }
+  .action-approve:hover { background: var(--approved); color: #fff; }
+  .action-reject  { background: var(--rejected-bg); color: var(--rejected); }
+  .action-reject:hover  { background: var(--rejected); color: #fff; }
+  .action-delete  { background: var(--surface2); color: var(--text2); }
+  .action-delete:hover  { background: #ccc; color: var(--text); }
+  .actions-cell { display: flex; gap: 5px; flex-wrap: wrap; }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text2); font-size: 13px; }
+  .empty-icon  { font-size: 32px; margin-bottom: 8px; }
+
+  /* CONFIGURACION */
+  .config-section { margin-bottom: 28px; }
+  .config-colab-row {
+    display: grid;
+    grid-template-columns: 1fr 160px 140px auto auto;
+    gap: 10px;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .config-colab-row input, .config-colab-row select {
+    font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 7px 10px;
+    border: 1.5px solid var(--border); border-radius: 7px; background: var(--bg);
+    color: var(--text); outline: none; width: 100%;
+  }
+  .config-colab-row input:focus, .config-colab-row select:focus { border-color: var(--accent); }
+  .config-colab-row .col-label { font-size: 11px; color: var(--text2); font-weight: 600; white-space: nowrap; }
+  .btn-icon { background: none; border: none; cursor: pointer; font-size: 17px; padding: 6px; border-radius: 6px; transition: background 0.15s; color: var(--text2); }
+  .btn-icon:hover { background: var(--surface2); color: var(--rejected); }
+  .btn-icon.edit:hover { color: var(--accent); }
+
+  .config-header-row {
+    display: grid;
+    grid-template-columns: 1fr 160px 140px auto auto;
+    gap: 10px;
+    padding: 0 14px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .add-colab-form {
+    display: grid;
+    grid-template-columns: 1fr 160px 140px auto;
+    gap: 10px;
+    align-items: end;
+    padding: 14px;
+    background: var(--accent-light);
+    border: 1.5px dashed #a7c4bc;
+    border-radius: 10px;
+    margin-top: 10px;
+  }
+  .add-colab-form input, .add-colab-form select {
+    font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 9px 10px;
+    border: 1.5px solid var(--border); border-radius: 7px; background: var(--surface);
+    color: var(--text); outline: none; width: 100%;
+  }
+  .add-colab-form input:focus, .add-colab-form select:focus { border-color: var(--accent); }
+
+  .fraccion-dates { font-size: 12px; color: var(--text2); }
+
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--accent); color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; opacity: 0; transform: translateY(8px); transition: all 0.25s; z-index: 999; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  .action-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+  .action-bar-right { margin-left: auto; display: flex; gap: 10px; }
+  .btn-export {
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 700;
+    padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+    transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-export.excel   { background: #166534; color: #fff; }
+  .btn-export.excel:hover   { background: #14532d; }
+  .btn-export.resumen { background: var(--accent); color: #fff; }
+  .btn-export.resumen:hover { background: #224a40; }
+  .btn-export.import  { background: var(--surface); color: var(--accent); border: 1.5px solid var(--accent); }
+  .btn-export.import:hover  { background: var(--accent-light); }
+  #inp-import { display: none; }
+
+  .import-preview {
+    background: var(--accent-light); border: 1px solid #a7c4bc; border-radius: 10px;
+    padding: 16px 18px; margin-bottom: 14px;
+  }
+  .import-preview h4 { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 10px; }
+  .import-preview .imp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .import-preview th { text-align: left; color: var(--text2); font-size: 11px; padding: 4px 8px; border-bottom: 1px solid #a7c4bc; font-weight: 700; text-transform: uppercase; }
+  .import-preview td { padding: 6px 8px; color: var(--text); border-bottom: 1px solid #d1e7e2; }
+  .import-preview .ipr-btns { margin-top: 12px; display: flex; gap: 10px; justify-content: flex-end; }
+  .match-ok   { color: var(--approved); font-weight: 700; }
+  .match-new  { color: var(--accent2);  font-weight: 700; }
+  .match-none { color: var(--rejected); font-weight: 700; }
+
+  /* ── CALENDARIO ── */
+  .cal-toolbar {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .cal-nav {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .cal-nav-btn {
+    font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 700;
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 4px 12px; cursor: pointer; color: var(--text2); line-height: 1.4;
+    transition: all 0.15s;
+  }
+  .cal-nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .cal-month-label {
+    font-size: 16px; font-weight: 700; color: var(--text); min-width: 160px; text-align: center;
+  }
+  .cal-nav-btn.today {
+    font-size: 12px; padding: 6px 14px; border-radius: 8px;
+  }
+  .cal-filter-dept {
+    font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 7px 12px;
+    border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface);
+    color: var(--text); outline: none; cursor: pointer; margin-left: auto;
+  }
+  .cal-filter-dept:focus { border-color: var(--accent); }
+
+  /* vista mensual */
+  .cal-grid-wrap {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; margin-bottom: 20px;
+  }
+  .cal-weekdays {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    background: var(--accent);
+  }
+  .cal-wd {
+    font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.8); text-align: center;
+    padding: 8px 4px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .cal-days {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    border-top: 1px solid var(--border);
+  }
+  .cal-day {
+    min-height: 84px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    padding: 6px 5px 4px; position: relative; transition: background 0.1s;
+  }
+  .cal-day:hover { background: var(--surface2); }
+  .cal-day.other-month { background: var(--bg); }
+  .cal-day.other-month .cal-day-num { color: #c8c4bf; }
+  .cal-day.today-day { background: var(--accent-light); }
+  .cal-day.today-day .cal-day-num {
+    background: var(--accent); color: #fff; border-radius: 50%;
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+  }
+  .cal-day.weekend { background: #fafaf8; }
+  .cal-day-num {
+    font-size: 12px; font-weight: 700; color: var(--text2); margin-bottom: 3px;
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+  }
+  .cal-pill {
+    font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px;
+    margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    cursor: default; display: block; max-width: 100%;
+  }
+  .cal-pill.aprobada  { background: var(--approved-bg); color: var(--approved); }
+  .cal-pill.pendiente { background: var(--pending-bg);  color: var(--pending); }
+  .cal-more { font-size: 10px; color: var(--text2); font-weight: 600; padding: 1px 4px; }
+
+  /* leyenda */
+  .cal-legend {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; align-items: center;
+  }
+  .cal-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); }
+  .cal-legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* vista de línea de tiempo (gantt) */
+  .cal-gantt {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; margin-bottom: 20px;
+  }
+  .cal-gantt-header {
+    display: flex; background: var(--accent); position: sticky; top: 0; z-index: 2;
+  }
+  .cal-gantt-name-col {
+    min-width: 130px; max-width: 130px; font-size: 11px; font-weight: 700;
+    color: rgba(255,255,255,0.8); padding: 8px 12px; text-transform: uppercase;
+    letter-spacing: 0.5px; border-right: 1px solid rgba(255,255,255,0.15);
+  }
+  .cal-gantt-days-header {
+    flex: 1; display: flex; overflow: hidden;
+  }
+  .cal-gantt-day-hd {
+    flex: 1; font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.7);
+    text-align: center; padding: 8px 0; border-right: 1px solid rgba(255,255,255,0.08);
+    text-transform: uppercase;
+  }
+  .cal-gantt-day-hd.weekend-hd { background: rgba(0,0,0,0.1); }
+  .cal-gantt-row {
+    display: flex; border-bottom: 1px solid var(--border); min-height: 36px;
+    transition: background 0.1s;
+  }
+  .cal-gantt-row:hover { background: var(--surface2); }
+  .cal-gantt-name {
+    min-width: 130px; max-width: 130px; font-size: 12px; font-weight: 600; color: var(--text);
+    padding: 0 12px; display: flex; align-items: center; gap: 6px;
+    border-right: 1px solid var(--border);
+  }
+  .cal-gantt-dept-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  }
+  .cal-gantt-cells { flex: 1; display: flex; position: relative; }
+  .cal-gantt-cell {
+    flex: 1; border-right: 1px solid var(--border); min-height: 36px;
+    position: relative;
+  }
+  .cal-gantt-cell.weekend-cell { background: #f8f7f5; }
+  .cal-gantt-cell.today-cell   { background: rgba(45,90,78,0.06); }
+  .cal-gantt-bar {
+    position: absolute; top: 6px; bottom: 6px; border-radius: 4px;
+    font-size: 9px; font-weight: 700; display: flex; align-items: center;
+    padding: 0 5px; white-space: nowrap; overflow: hidden; z-index: 1;
+    pointer-events: none;
+  }
+  .cal-gantt-bar.aprobada  { background: var(--approved-bg); color: var(--approved); border-left: 3px solid var(--approved); }
+  .cal-gantt-bar.pendiente { background: var(--pending-bg);  color: var(--pending);  border-left: 3px solid var(--pending); }
+
+  .cal-view-toggle {
+    display: flex; gap: 4px; background: var(--surface2); border-radius: 8px;
+    padding: 3px; border: 1px solid var(--border);
+  }
+  .cal-view-btn {
+    font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 600;
+    padding: 5px 12px; border-radius: 6px; border: none; cursor: pointer;
+    transition: all 0.15s; background: transparent; color: var(--text2);
+  }
+  .cal-view-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+  .cal-alert {
+    background: var(--pending-bg); border: 1px solid #f3d07a; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 16px; font-size: 12px; color: var(--pending);
+    font-weight: 600; display: flex; align-items: flex-start; gap: 8px;
+  }
+  .cal-alert-list { margin-top: 4px; }
+  .cal-alert-item { font-weight: 400; margin-top: 2px; color: var(--text2); }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="emoji">🐙</div>
+  <div>
+    <h1>Gestión de Licencias · Grupo Octopus</h1>
+    <p>Vacaciones y ausencias del equipo</p>
+  </div>
+</header>
+
+<main>
+  <div class="tab-row">
+    <button class="tab-btn active" onclick="setTab('equipo')">👥 Equipo</button>
+    <button class="tab-btn" onclick="setTab('nueva')">＋ Nueva Licencia</button>
+    <button class="tab-btn" onclick="setTab('calendario')">📅 Calendario</button>
+    <button class="tab-btn" onclick="setTab('historial')">📋 Historial</button>
+    <button class="tab-btn" onclick="setTab('config')">⚙️ Configuración</button>
+  </div>
+
+  <div class="stats" id="stats-strip"></div>
+
+  <!-- TAB EQUIPO -->
+  <div id="tab-equipo">
+    <div class="section-title">Colaboradores · saldo de vacaciones</div>
+    <div class="collab-grid" id="collab-grid"></div>
+  </div>
+
+  <!-- TAB NUEVA LICENCIA -->
+  <div id="tab-nueva" style="display:none;">
+    <div class="panel">
+      <div class="panel-title">🌿 Registrar nueva licencia</div>
+
+      <div class="form-row two">
+        <div class="form-group">
+          <label>Colaborador</label>
+          <select id="sel-colab" onchange="onColabChange()">
+            <option value="">Seleccioná...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Estado inicial</label>
+          <select id="sel-estado">
+            <option value="pendiente">🕐 Pendiente de aprobación</option>
+            <option value="aprobada">✅ Aprobada</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- FRACCIONES -->
+      <div class="fracciones-wrap">
+        <div class="section-title" style="margin-bottom:10px;">Períodos / fracciones</div>
+        <div id="fracciones-list"></div>
+        <button class="btn-add-frac" onclick="addFraccion()">＋ Agregar período</button>
+      </div>
+
+      <div id="calc-wrap" style="display:none;">
+        <div class="days-calc" id="calc-msg"></div>
+      </div>
+
+      <div class="form-row one">
+        <div class="form-group">
+          <label>Notas (opcional)</label>
+          <textarea id="inp-notas" placeholder="Ej: viaje al exterior, período acordado, etc."></textarea>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="clearForm()">Limpiar</button>
+        <button class="btn btn-primary" onclick="guardarLicencia()">Guardar licencia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB CALENDARIO -->
+  <div id="tab-calendario" style="display:none;">
+    <div class="cal-toolbar">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="calMove(-1)">‹</button>
+        <div class="cal-month-label" id="cal-month-label"></div>
+        <button class="cal-nav-btn" onclick="calMove(1)">›</button>
+        <button class="cal-nav-btn today" onclick="calGoToday()">Hoy</button>
+      </div>
+      <div class="cal-view-toggle">
+        <button class="cal-view-btn active" id="vbtn-mes"   onclick="setCalView('mes')">Mes</button>
+        <button class="cal-view-btn"        id="vbtn-gantt" onclick="setCalView('gantt')">Línea de tiempo</button>
+      </div>
+      <select class="cal-filter-dept" id="cal-fil-dept" onchange="renderCalendario()">
+        <option value="">Todo el equipo</option>
+        <option value="Diseño">Diseño</option>
+        <option value="Cuentas">Cuentas</option>
+        <option value="Producciones">Producciones</option>
+        <option value="Dirección">Dirección</option>
+      </select>
+    </div>
+
+    <!-- Alertas de superposición -->
+    <div id="cal-alerts"></div>
+
+    <!-- Leyenda -->
+    <div class="cal-legend">
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--approved-bg);border:2px solid var(--approved);"></div> Aprobada</div>
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--pending-bg);border:2px solid var(--pending);"></div> Pendiente</div>
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:rgba(45,90,78,0.06);border:2px solid var(--accent);"></div> Hoy</div>
+    </div>
+
+    <!-- Vista mes -->
+    <div id="cal-mes-wrap">
+      <div class="cal-grid-wrap">
+        <div class="cal-weekdays">
+          <div class="cal-wd">Lun</div><div class="cal-wd">Mar</div><div class="cal-wd">Mié</div>
+          <div class="cal-wd">Jue</div><div class="cal-wd">Vie</div>
+          <div class="cal-wd" style="opacity:0.5;">Sáb</div><div class="cal-wd" style="opacity:0.5;">Dom</div>
+        </div>
+        <div class="cal-days" id="cal-days"></div>
+      </div>
+    </div>
+
+    <!-- Vista Gantt -->
+    <div id="cal-gantt-wrap" style="display:none;">
+      <div class="cal-gantt" id="cal-gantt"></div>
+    </div>
+  </div>
+
+  <!-- TAB HISTORIAL -->
+  <div id="tab-historial" style="display:none;">
+
+    <!-- Barra de acciones: filtros izq, exportar/importar der -->
+    <div class="action-bar">
+      <select class="filter-select" id="fil-colab" onchange="renderHistorial()">
+        <option value="">Todos los colaboradores</option>
+      </select>
+      <select class="filter-select" id="fil-estado" onchange="renderHistorial()">
+        <option value="">Todos los estados</option>
+        <option value="pendiente">Pendiente</option>
+        <option value="aprobada">Aprobada</option>
+        <option value="rechazada">Rechazada</option>
+      </select>
+      <select class="filter-select" id="fil-dept" onchange="renderHistorial()">
+        <option value="">Todos los departamentos</option>
+      </select>
+      <div class="action-bar-right">
+        <button class="btn-export import" onclick="document.getElementById('inp-import').click()">📥 Importar planilla</button>
+        <input type="file" id="inp-import" accept=".xlsx" onchange="importarPlanilla(event)">
+        <button class="btn-export resumen" onclick="exportarResumen()">📊 Exportar resumen</button>
+        <button class="btn-export excel"  onclick="exportarHistorial()">⬇️ Exportar historial</button>
+      </div>
+    </div>
+
+    <!-- Preview de importación -->
+    <div id="import-preview" style="display:none;"></div>
+    <div class="panel" style="padding:0; overflow:hidden;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Colaborador</th><th>Dpto.</th><th>Períodos</th>
+              <th>Días</th><th>Estado</th><th>Notas</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-historial"></tbody>
+        </table>
+        <div id="empty-historial" class="empty-state" style="display:none;">
+          <div class="empty-icon">📭</div>
+          <div>No hay licencias registradas todavía</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB CONFIGURACION -->
+  <div id="tab-config" style="display:none;">
+    <div class="panel config-section">
+      <div class="panel-title">⚙️ Equipo y días de vacaciones</div>
+
+      <div class="config-header-row">
+        <span>Nombre</span>
+        <span>Departamento</span>
+        <span>Días vacaciones/año</span>
+        <span></span><span></span>
+      </div>
+
+      <div id="config-list"></div>
+
+      <hr class="divider">
+      <div class="section-title" style="margin-bottom:12px;">Agregar colaborador</div>
+      <div class="add-colab-form">
+        <div class="form-group">
+          <label>Nombre</label>
+          <input type="text" id="new-nombre" placeholder="Nombre">
+        </div>
+        <div class="form-group">
+          <label>Departamento</label>
+          <select id="new-dept">
+            <option value="Diseño">Diseño</option>
+            <option value="Cuentas">Cuentas</option>
+            <option value="Producciones">Producciones</option>
+            <option value="Dirección">Dirección</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Días/año</label>
+          <input type="number" id="new-dias" value="20" min="1" max="365">
+        </div>
+        <button class="btn btn-primary" onclick="agregarColab()">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── ESTADO ────────────────────────────────────────────────────────
+const DEFAULT_COLABS = [
+  { id: 1,  nombre: "Pía",      dept: "Diseño",    diasTotal: 20 },
+  { id: 2,  nombre: "Vicky",    dept: "Diseño",    diasTotal: 20 },
+  { id: 3,  nombre: "Euge",     dept: "Diseño",    diasTotal: 20 },
+  { id: 4,  nombre: "Agos",     dept: "Diseño",    diasTotal: 20 },
+  { id: 5,  nombre: "Federica", dept: "Cuentas",   diasTotal: 20 },
+  { id: 6,  nombre: "Pao",      dept: "Cuentas",   diasTotal: 20 },
+  { id: 7,  nombre: "Belén",    dept: "Cuentas",   diasTotal: 20 },
+  { id: 8,  nombre: "Clara",    dept: "Cuentas",   diasTotal: 20 },
+  { id: 9,  nombre: "Maxi",     dept: "Dirección", diasTotal: 20 },
+  { id: 10, nombre: "Gabi",     dept: "Dirección", diasTotal: 20 },
+];
+
+let colaboradores = JSON.parse(localStorage.getItem('oct_colabs_v2') || 'null') || JSON.parse(JSON.stringify(DEFAULT_COLABS));
+let licencias     = JSON.parse(localStorage.getItem('oct_lic_v2')    || '[]');
+let fracciones    = [{ desde: '', hasta: '' }]; // filas del formulario
+let currentTab    = 'equipo';
+const DEPTS       = ['Diseño','Cuentas','Producciones','Dirección'];
+
+function saveAll() {
+  localStorage.setItem('oct_colabs_v2', JSON.stringify(colaboradores));
+  localStorage.setItem('oct_lic_v2',    JSON.stringify(licencias));
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────
+function calcWorkdays(desde, hasta) {
+  if (!desde || !hasta || hasta < desde) return 0;
+  let count = 0;
+  let d = new Date(desde + 'T12:00:00');
+  const end = new Date(hasta + 'T12:00:00');
+  while (d <= end) { if (d.getDay() !== 0 && d.getDay() !== 6) count++; d.setDate(d.getDate()+1); }
+  return count;
+}
+
+function totalDiasFracciones() {
+  return fracciones.reduce((s, f) => s + calcWorkdays(f.desde, f.hasta), 0);
+}
+
+function diasUsados(id) {
+  return licencias.filter(l => l.colabId === id && l.estado === 'aprobada').reduce((s,l) => s + l.dias, 0);
+}
+function diasPendientes(id) {
+  return licencias.filter(l => l.colabId === id && l.estado === 'pendiente').reduce((s,l) => s + l.dias, 0);
+}
+function fmtDate(str) { if (!str) return '-'; const [y,m,d]=str.split('-'); return d+'/'+m+'/'+y; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function getDepts() {
+  const extra = [...new Set(colaboradores.map(c => c.dept))].filter(d => !DEPTS.includes(d));
+  return [...DEPTS, ...extra];
+}
+
+// ── TABS ──────────────────────────────────────────────────────────
+function setTab(tab) {
+  currentTab = tab;
+  ['equipo','nueva','calendario','historial','config'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('active', ['equipo','nueva','calendario','historial','config'][i] === tab);
+  });
+  if (tab === 'historial')  renderHistorial();
+  if (tab === 'config')     renderConfig();
+  if (tab === 'calendario') renderCalendario();
+  renderStats();
+}
+
+// ── STATS ─────────────────────────────────────────────────────────
+function renderStats() {
+  const hoy = new Date().toISOString().split('T')[0];
+  const enLicencia = licencias.filter(l => l.estado === 'aprobada' && l.fracciones && l.fracciones.some(f => f.desde <= hoy && f.hasta >= hoy)).length;
+  const pendientes = licencias.filter(l => l.estado === 'pendiente').length;
+  const totalUsados = colaboradores.reduce((s,c) => s + diasUsados(c.id), 0);
+  document.getElementById('stats-strip').innerHTML = [
+    { label:'Colaboradores', value: colaboradores.length, sub:'en el equipo' },
+    { label:'Hoy ausentes',  value: enLicencia,           sub:'con lic. aprobada activa' },
+    { label:'Pendientes',    value: pendientes,            sub:'por aprobar' },
+    { label:'Días usados',   value: totalUsados,           sub:'días aprobados total' },
+  ].map(s => `<div class="stat-card"><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div><div class="stat-sub">${s.sub}</div></div>`).join('');
+}
+
+// ── EQUIPO ────────────────────────────────────────────────────────
+function renderGrid() {
+  document.getElementById('collab-grid').innerHTML = colaboradores.map(c => {
+    const usado = diasUsados(c.id);
+    const pend  = diasPendientes(c.id);
+    const pct   = Math.min(100, (usado / c.diasTotal) * 100);
+    const fillClass = pct >= 90 ? 'danger' : pct >= 70 ? 'warn' : '';
+    return `
+      <div class="collab-card" onclick="irANueva(${c.id})" title="Click para registrar licencia">
+        <div class="collab-top">
+          <div class="collab-name">${c.nombre}</div>
+          <span class="dept-badge dept-${c.dept}">${c.dept}</span>
+        </div>
+        <div class="progress-label">
+          <span>Días usados</span>
+          <strong>${usado} / ${c.diasTotal}</strong>
+        </div>
+        <div class="progress-bar"><div class="progress-fill ${fillClass}" style="width:${pct}%"></div></div>
+        <div class="card-sub" style="margin-top:6px;">
+          ${pend > 0 ? `⏳ ${pend} días pendientes · ` : ''}Disponibles: <strong>${c.diasTotal - usado}</strong> días
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function irANueva(colabId) {
+  setTab('nueva');
+  document.getElementById('sel-colab').value = colabId;
+  onColabChange();
+}
+
+// ── FRACCIONES ────────────────────────────────────────────────────
+function addFraccion() {
+  fracciones.push({ desde: '', hasta: '' });
+  renderFracciones();
+}
+
+function removeFraccion(idx) {
+  if (fracciones.length === 1) { fracciones[0] = { desde:'', hasta:'' }; }
+  else { fracciones.splice(idx, 1); }
+  renderFracciones();
+  updateCalc();
+}
+
+function fraccionLabel(f) {
+  if (!f.desde || !f.hasta) return '';
+  if (f.hasta < f.desde) return '<span style="color:var(--rejected);font-size:12px;font-weight:700;">⚠️ fechas invertidas</span>';
+  const d = calcWorkdays(f.desde, f.hasta);
+  return `<span class="fraccion-calc">${d} día${d !== 1 ? 's' : ''}</span>`;
+}
+
+function renderFracciones() {
+  document.getElementById('fracciones-list').innerHTML = fracciones.map((f, i) => `
+    <div class="fraccion-row">
+      <div class="form-group">
+        ${i === 0 ? '<label>Desde</label>' : '<label style="visibility:hidden">Desde</label>'}
+        <input type="date" value="${f.desde}" onchange="fraccionChange(${i},'desde',this.value)"
+          style="${f.desde && f.hasta && f.hasta < f.desde ? 'border-color:var(--rejected);' : ''}">
+      </div>
+      <div class="form-group">
+        ${i === 0 ? '<label>Hasta</label>' : '<label style="visibility:hidden">Hasta</label>'}
+        <input type="date" value="${f.hasta}" onchange="fraccionChange(${i},'hasta',this.value)"
+          style="${f.desde && f.hasta && f.hasta < f.desde ? 'border-color:var(--rejected);' : ''}">
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px;min-width:130px;">
+        ${fraccionLabel(f)}
+        <button class="btn-remove-frac" onclick="removeFraccion(${i})" title="Quitar período">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function fraccionChange(idx, field, val) {
+  fracciones[idx][field] = val;
+  renderFracciones();  // re-render completo para que todos los spans queden sincronizados
+  updateCalc();
+}
+
+function updateCalc() {
+  const total = totalDiasFracciones();
+  const colabId = parseInt(document.getElementById('sel-colab').value);
+  const wrap = document.getElementById('calc-wrap');
+  const msg  = document.getElementById('calc-msg');
+  const validFracs = fracciones.filter(f => f.desde && f.hasta && f.hasta >= f.desde);
+  if (!validFracs.length) { wrap.style.display = 'none'; return; }
+  const colab = colaboradores.find(c => c.id === colabId);
+  const disp  = colab ? colab.diasTotal - diasUsados(colab.id) : null;
+  let txt = `📅 Total: ${total} día${total !== 1 ? 's' : ''} hábil${total !== 1 ? 'es' : ''}`;
+  if (fracciones.length > 1) txt += ` en ${validFracs.length} período${validFracs.length !== 1 ? 's' : ''}`;
+  if (disp !== null) {
+    txt += ` · Saldo: ${disp} días disponibles`;
+    if (total > disp) txt += ' ⚠️ Supera el saldo';
+  }
+  msg.textContent = txt;
+  wrap.style.display = 'block';
+}
+
+function onColabChange() { updateCalc(); }
+
+// ── FORM ──────────────────────────────────────────────────────────
+function populateColabSelects() {
+  const selColab = document.getElementById('sel-colab');
+  const filColab = document.getElementById('fil-colab');
+  const curSel   = selColab.value;
+  const curFil   = filColab.value;
+  selColab.innerHTML = '<option value="">Seleccioná...</option>';
+  filColab.innerHTML = '<option value="">Todos los colaboradores</option>';
+  colaboradores.forEach(c => {
+    selColab.innerHTML += `<option value="${c.id}">${c.nombre} (${c.dept})</option>`;
+    filColab.innerHTML += `<option value="${c.id}">${c.nombre}</option>`;
+  });
+  if (curSel) selColab.value = curSel;
+  if (curFil) filColab.value = curFil;
+
+  const filDept = document.getElementById('fil-dept');
+  filDept.innerHTML = '<option value="">Todos los departamentos</option>';
+  getDepts().forEach(d => { filDept.innerHTML += `<option value="${d}">${d}</option>`; });
+}
+
+function clearForm() {
+  document.getElementById('sel-colab').value  = '';
+  document.getElementById('sel-estado').value = 'pendiente';
+  document.getElementById('inp-notas').value  = '';
+  fracciones = [{ desde:'', hasta:'' }];
+  renderFracciones();
+  document.getElementById('calc-wrap').style.display = 'none';
+}
+
+function guardarLicencia() {
+  const colabId = parseInt(document.getElementById('sel-colab').value);
+  const estado  = document.getElementById('sel-estado').value;
+  const notas   = document.getElementById('inp-notas').value.trim();
+
+  if (!colabId) { showToast('⚠️ Seleccioná un colaborador'); return; }
+  const validFracs = fracciones.filter(f => f.desde && f.hasta && f.hasta >= f.desde);
+  if (!validFracs.length) { showToast('⚠️ Completá al menos un período'); return; }
+
+  const dias  = validFracs.reduce((s,f) => s + calcWorkdays(f.desde, f.hasta), 0);
+  const colab = colaboradores.find(c => c.id === colabId);
+
+  licencias.push({
+    id: Date.now(), colabId,
+    nombre: colab.nombre, dept: colab.dept,
+    estado, fracciones: validFracs, dias, notas,
+    creado: new Date().toISOString()
+  });
+
+  saveAll(); clearForm(); renderGrid(); renderStats();
+  showToast(`✅ Licencia de ${colab.nombre} guardada`);
+}
+
+// ── HISTORIAL ─────────────────────────────────────────────────────
+function renderHistorial() {
+  const filColab = document.getElementById('fil-colab').value;
+  const filEst   = document.getElementById('fil-estado').value;
+  const filDept  = document.getElementById('fil-dept').value;
+
+  let rows = [...licencias].sort((a,b) => {
+    const da = a.fracciones && a.fracciones[0] ? a.fracciones[0].desde : '';
+    const db = b.fracciones && b.fracciones[0] ? b.fracciones[0].desde : '';
+    return db.localeCompare(da);
+  });
+  if (filColab) rows = rows.filter(l => l.colabId === parseInt(filColab));
+  if (filEst)   rows = rows.filter(l => l.estado === filEst);
+  if (filDept)  rows = rows.filter(l => l.dept === filDept);
+
+  const tbody = document.getElementById('tabla-historial');
+  const empty = document.getElementById('empty-historial');
+  if (!rows.length) { tbody.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = rows.map(l => {
+    const statusLabel = l.estado === 'pendiente' ? '🕐 Pendiente' : l.estado === 'aprobada' ? '✅ Aprobada' : '❌ Rechazada';
+    const fracs = (l.fracciones || []);
+    const periodos = fracs.map(f => `<div class="fraccion-dates">${fmtDate(f.desde)} → ${fmtDate(f.hasta)}</div>`).join('');
+    const acciones = [];
+    if (l.estado === 'pendiente') {
+      acciones.push(`<button class="action-btn action-approve" onclick="cambiarEstado(${l.id},'aprobada')">Aprobar</button>`);
+      acciones.push(`<button class="action-btn action-reject"  onclick="cambiarEstado(${l.id},'rechazada')">Rechazar</button>`);
+    }
+    acciones.push(`<button class="action-btn action-delete" onclick="eliminarLicencia(${l.id})">✕</button>`);
+    return `<tr>
+      <td><strong>${l.nombre}</strong></td>
+      <td><span class="dept-badge dept-${l.dept}">${l.dept}</span></td>
+      <td>${periodos}</td>
+      <td style="font-family:'DM Mono',monospace;font-weight:700;">${l.dias}</td>
+      <td><span class="status-badge status-${l.estado}">${statusLabel}</span></td>
+      <td style="color:var(--text2);font-size:12px;max-width:150px;">${l.notas || '—'}</td>
+      <td><div class="actions-cell">${acciones.join('')}</div></td>
+    </tr>`;
+  }).join('');
+}
+
+function cambiarEstado(id, nuevoEstado) {
+  const lic = licencias.find(l => l.id === id);
+  if (lic) {
+    lic.estado = nuevoEstado; saveAll();
+    renderHistorial(); renderGrid(); renderStats();
+    showToast(nuevoEstado === 'aprobada' ? '✅ Licencia aprobada' : '❌ Licencia rechazada');
+  }
+}
+
+function eliminarLicencia(id) {
+  const lic = licencias.find(l => l.id === id);
+  if (lic && confirm(`¿Eliminar la licencia de ${lic.nombre}?`)) {
+    licencias = licencias.filter(l => l.id !== id);
+    saveAll(); renderHistorial(); renderGrid(); renderStats();
+    showToast('🗑️ Licencia eliminada');
+  }
+}
+
+// ── CONFIGURACIÓN ─────────────────────────────────────────────────
+function renderConfig() {
+  document.getElementById('config-list').innerHTML = colaboradores.map((c, i) => `
+    <div class="config-colab-row" id="crow-${c.id}">
+      <input type="text"   id="cfg-nombre-${c.id}" value="${c.nombre}" onchange="updateColab(${c.id})">
+      <select id="cfg-dept-${c.id}" onchange="updateColab(${c.id})">
+        ${getDepts().map(d => `<option value="${d}" ${d===c.dept?'selected':''}>${d}</option>`).join('')}
+      </select>
+      <input type="number" id="cfg-dias-${c.id}" value="${c.diasTotal}" min="1" max="365" onchange="updateColab(${c.id})" style="max-width:80px;">
+      <span style="font-size:11px;color:var(--text2);">${diasUsados(c.id)} usados</span>
+      <button class="btn-icon" onclick="eliminarColab(${c.id})" title="Eliminar colaborador">🗑️</button>
+    </div>`).join('');
+}
+
+function updateColab(id) {
+  const c = colaboradores.find(x => x.id === id);
+  if (!c) return;
+  c.nombre    = document.getElementById('cfg-nombre-' + id).value.trim();
+  c.dept      = document.getElementById('cfg-dept-' + id).value;
+  c.diasTotal = parseInt(document.getElementById('cfg-dias-' + id).value) || 20;
+  saveAll(); renderGrid(); populateColabSelects();
+  showToast('💾 Cambios guardados');
+}
+
+function eliminarColab(id) {
+  const c = colaboradores.find(x => x.id === id);
+  if (!c) return;
+  if (!confirm(`¿Eliminar a ${c.nombre} del equipo? Sus licencias registradas se van a mantener.`)) return;
+  colaboradores = colaboradores.filter(x => x.id !== id);
+  saveAll(); renderConfig(); renderGrid(); populateColabSelects(); renderStats();
+  showToast('🗑️ Colaborador eliminado');
+}
+
+function agregarColab() {
+  const nombre = document.getElementById('new-nombre').value.trim();
+  const dept   = document.getElementById('new-dept').value;
+  const dias   = parseInt(document.getElementById('new-dias').value) || 20;
+  if (!nombre) { showToast('⚠️ Ingresá un nombre'); return; }
+  const newId = Date.now();
+  colaboradores.push({ id: newId, nombre, dept, diasTotal: dias });
+  document.getElementById('new-nombre').value = '';
+  document.getElementById('new-dias').value   = '20';
+  saveAll(); renderConfig(); renderGrid(); populateColabSelects(); renderStats();
+  showToast(`✅ ${nombre} agregado al equipo`);
+}
+
+// ── EXPORTAR HISTORIAL COMPLETO ────────────────────────────────────
+function exportarHistorial() {
+  if (!licencias.length) { showToast('⚠️ No hay licencias para exportar'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  // Hoja 1: Historial detallado
+  const rows = [['Colaborador','Departamento','Período','Desde','Hasta','Días hábiles','Estado','Notas','Registrado']];
+  licencias.forEach(l => {
+    const fracs = l.fracciones || [];
+    if (!fracs.length) {
+      rows.push([l.nombre, l.dept, 1, '', '', l.dias, l.estado, l.notas || '', fmtDate(l.creado ? l.creado.split('T')[0] : '')]);
+    } else {
+      fracs.forEach((f, i) => {
+        rows.push([
+          i === 0 ? l.nombre : '',
+          i === 0 ? l.dept : '',
+          i + 1,
+          fmtDate(f.desde), fmtDate(f.hasta),
+          calcWorkdays(f.desde, f.hasta),
+          i === 0 ? l.estado : '',
+          i === 0 ? (l.notas || '') : '',
+          i === 0 ? fmtDate(l.creado ? l.creado.split('T')[0] : '') : ''
+        ]);
+      });
+    }
+  });
+  const ws1 = XLSX.utils.aoa_to_sheet(rows);
+  ws1['!cols'] = [22,16,8,14,14,14,14,28,14].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws1, 'Historial');
+
+  // Hoja 2: Resumen por colaborador
+  const res = [['Colaborador','Departamento','Días anuales','Días usados','Días pendientes','Días disponibles']];
+  colaboradores.forEach(c => {
+    res.push([c.nombre, c.dept, c.diasTotal, diasUsados(c.id), diasPendientes(c.id), c.diasTotal - diasUsados(c.id)]);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(res);
+  ws2['!cols'] = [20,16,14,14,16,16].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws2, 'Resumen');
+
+  const fecha = new Date().toISOString().split('T')[0];
+  XLSX.writeFile(wb, `Octopus_Licencias_${fecha}.xlsx`);
+  showToast('✅ Historial exportado');
+}
+
+// ── EXPORTAR RESUMEN (solo hoja resumen) ──────────────────────────
+function exportarResumen() {
+  const wb = XLSX.utils.book_new();
+  const rows = [
+    ['GRUPO OCTOPUS · Resumen de Vacaciones', '', '', '', '', ''],
+    ['Generado:', fmtDate(new Date().toISOString().split('T')[0]), '', '', '', ''],
+    [],
+    ['Colaborador','Departamento','Días anuales','Días usados','Pendientes','Disponibles']
+  ];
+  colaboradores.forEach(c => {
+    rows.push([c.nombre, c.dept, c.diasTotal, diasUsados(c.id), diasPendientes(c.id), c.diasTotal - diasUsados(c.id)]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [22,16,14,14,14,14].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Resumen');
+  XLSX.writeFile(wb, `Octopus_Resumen_Vacaciones_${new Date().toISOString().split('T')[0]}.xlsx`);
+  showToast('✅ Resumen exportado');
+}
+
+// ── IMPORTAR PLANILLA DE COLABORADOR ─────────────────────────────
+let _importPending = null;
+
+function importarPlanilla(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+      const ws = wb.Sheets['Solicitud'];
+      if (!ws) { showToast('⚠️ Archivo inválido: no se encontró la hoja "Solicitud"'); return; }
+
+      // ── Escaneo inteligente: busca por contenido de celda, no por posición fija ──
+      const range = XLSX.utils.decode_range(ws['!ref'] || 'A1:F50');
+      const cells = {}; // mapa de todas las celdas con valor
+
+      for (let r = range.s.r; r <= range.e.r; r++) {
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (ws[addr] && ws[addr].v !== undefined && ws[addr].v !== '') {
+            cells[addr] = ws[addr];
+          }
+        }
+      }
+
+      // Función auxiliar: busca la celda que contiene un texto (label) y devuelve el valor de la celda a la derecha o abajo
+      function findValueNear(labelText, searchCols = [1,2,3,4], offsetCol = 1) {
+        for (let r = range.s.r; r <= range.e.r; r++) {
+          for (const c of [1, 2]) { // columnas B y C típicamente tienen labels
+            const addr = XLSX.utils.encode_cell({ r, c });
+            if (!ws[addr]) continue;
+            const val = String(ws[addr].v || '').toLowerCase().trim();
+            if (val.includes(labelText.toLowerCase())) {
+              // Buscar valor en misma fila, columnas siguientes
+              for (let dc = 1; dc <= 4; dc++) {
+                const valAddr = XLSX.utils.encode_cell({ r, c: c + dc });
+                if (ws[valAddr] && ws[valAddr].v !== undefined && ws[valAddr].v !== '') {
+                  return { v: ws[valAddr].v, r, c: c + dc };
+                }
+              }
+              // O en la fila siguiente
+              const belowAddr = XLSX.utils.encode_cell({ r: r + 1, c });
+              if (ws[belowAddr] && ws[belowAddr].v !== undefined && ws[belowAddr].v !== '') {
+                return { v: ws[belowAddr].v, r: r + 1, c };
+              }
+            }
+          }
+        }
+        return null;
+      }
+
+      // ── Nombre ──
+      const nombreResult = findValueNear('nombre completo') || findValueNear('nombre');
+      const nombre = nombreResult ? String(nombreResult.v).trim() : '';
+      if (!nombre) { showToast('⚠️ La planilla no tiene nombre de colaborador'); return; }
+
+      // ── Notas ──
+      const notasResult = findValueNear('notas');
+      const notas = notasResult ? String(notasResult.v).trim() : '';
+
+      // ── Estado (busca en todo el sheet palabras clave de estado) ──
+      let estado = 'pendiente';
+      for (let r = range.s.r; r <= range.e.r; r++) {
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws[addr]) continue;
+          const val = String(ws[addr].v || '').toLowerCase().trim();
+          if (val === 'aprobada' || val === 'pendiente' || val === 'rechazada') {
+            // Solo tomar si está en zona de "uso interno" (mitad inferior del sheet)
+            if (r > Math.floor((range.e.r - range.s.r) / 2)) {
+              estado = val; break;
+            }
+          }
+        }
+      }
+
+      // ── Períodos: busca filas con dos fechas en columnas consecutivas ──
+      function readDate(cell) {
+        if (!cell || cell.v === undefined) return '';
+        if (cell.t === 'd' || cell.v instanceof Date) return toYMD(cell.v);
+        if (typeof cell.v === 'number' && cell.v > 40000 && cell.v < 60000) {
+          // Número de serie de fecha Excel
+          return toYMD(XLSX.SSF.parse_date_code(cell.v));
+        }
+        return parseDateStr(String(cell.v));
+      }
+
+      // Primero ubicar la fila header de la tabla de períodos
+      let periodHeaderRow = -1;
+      for (let r = range.s.r; r <= range.e.r; r++) {
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws[addr]) continue;
+          const val = String(ws[addr].v || '').toLowerCase();
+          if (val.includes('fecha desde') || val.includes('desde')) {
+            periodHeaderRow = r;
+            break;
+          }
+        }
+        if (periodHeaderRow >= 0) break;
+      }
+
+      const fracs = [];
+      if (periodHeaderRow >= 0) {
+        // Buscar columnas de Desde y Hasta en esa fila
+        let colDesde = -1, colHasta = -1;
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          const addr = XLSX.utils.encode_cell({ r: periodHeaderRow, c });
+          if (!ws[addr]) continue;
+          const val = String(ws[addr].v || '').toLowerCase().trim();
+          if (val.includes('desde') && colDesde < 0) colDesde = c;
+          else if ((val.includes('hasta') || val.includes('fin')) && colHasta < 0) colHasta = c;
+        }
+        // Si no encontró ambas columnas, asumir C y D (índices 2 y 3)
+        if (colDesde < 0) colDesde = 2;
+        if (colHasta < 0) colHasta = 3;
+
+        // Leer hasta 7 filas después del header
+        for (let r = periodHeaderRow + 1; r <= periodHeaderRow + 7; r++) {
+          const dCell = ws[XLSX.utils.encode_cell({ r, c: colDesde })];
+          const hCell = ws[XLSX.utils.encode_cell({ r, c: colHasta })];
+          const desde = readDate(dCell);
+          const hasta = readDate(hCell);
+          if (desde && hasta && hasta >= desde) fracs.push({ desde, hasta });
+        }
+      }
+
+      if (!fracs.length) { showToast('⚠️ No se encontraron períodos con fechas válidas en la planilla'); return; }
+
+      // ── Buscar colaborador en el equipo ──
+      const colab = colaboradores.find(c => c.nombre.toLowerCase() === nombre.toLowerCase())
+                 || colaboradores.find(c => nombre.toLowerCase().includes(c.nombre.toLowerCase()));
+      const matchClass = colab ? 'match-ok' : 'match-none';
+      const matchLabel = colab ? `✅ ${colab.nombre} (${colab.dept})` : `⚠️ "${nombre}" no encontrado — se agregará como nuevo`;
+
+      const dias = fracs.reduce((s,f) => s + calcWorkdays(f.desde, f.hasta), 0);
+      const estadoFmt = ['aprobada','pendiente','rechazada'].includes(estado) ? estado : 'pendiente';
+
+      _importPending = { nombre, notas, estado: estadoFmt, fracs, dias, colab };
+
+      const fracRows = fracs.map((f,i) => `
+        <tr>
+          <td>${i+1}</td>
+          <td>${fmtDate(f.desde)}</td>
+          <td>${fmtDate(f.hasta)}</td>
+          <td><strong>${calcWorkdays(f.desde,f.hasta)} días</strong></td>
+        </tr>`).join('');
+
+      document.getElementById('import-preview').style.display = 'block';
+      document.getElementById('import-preview').innerHTML = `
+        <div class="import-preview">
+          <h4>📥 Vista previa · ${file.name}</h4>
+          <table class="imp-table">
+            <tr><th>Campo</th><th>Valor</th></tr>
+            <tr><td>Colaborador</td><td><span class="${matchClass}">${matchLabel}</span></td></tr>
+            <tr><td>Estado</td><td>${estadoFmt}</td></tr>
+            <tr><td>Total días</td><td><strong>${dias} días hábiles</strong></td></tr>
+            <tr><td>Notas</td><td>${notas || '—'}</td></tr>
+          </table>
+          <br>
+          <table class="imp-table">
+            <tr><th>#</th><th>Desde</th><th>Hasta</th><th>Días</th></tr>
+            ${fracRows}
+          </table>
+          <div class="ipr-btns">
+            <button class="btn btn-secondary" onclick="cancelarImport()">Cancelar</button>
+            <button class="btn btn-primary"   onclick="confirmarImport()">Confirmar importación</button>
+          </div>
+        </div>`;
+
+    } catch(err) {
+      console.error(err);
+      showToast('⚠️ Error al leer el archivo. Verificá que sea una planilla válida.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function toYMD(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth()+1).padStart(2,'0');
+    const d = String(val.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+  // objeto {y,m,d} de XLSX.SSF.parse_date_code
+  if (val.y !== undefined) {
+    return `${val.y}-${String(val.m).padStart(2,'0')}-${String(val.d).padStart(2,'0')}`;
+  }
+  return '';
+}
+
+function parseDateStr(str) {
+  // DD/MM/YYYY → YYYY-MM-DD
+  const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  // YYYY-MM-DD directo
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  return '';
+}
+
+function cancelarImport() {
+  _importPending = null;
+  document.getElementById('import-preview').style.display = 'none';
+}
+
+function confirmarImport() {
+  if (!_importPending) return;
+  const { nombre, notas, estado, fracs, dias, colab } = _importPending;
+
+  let colabFinal = colab;
+  if (!colabFinal) {
+    const newId = Date.now();
+    colabFinal = { id: newId, nombre, dept: 'Sin asignar', diasTotal: 20 };
+    colaboradores.push(colabFinal);
+    populateColabSelects();
+    renderGrid();
+  }
+
+  licencias.push({
+    id: Date.now() + 1,
+    colabId: colabFinal.id,
+    nombre: colabFinal.nombre,
+    dept: colabFinal.dept,
+    estado, fracciones: fracs, dias, notas,
+    creado: new Date().toISOString(),
+    importado: true
+  });
+
+  saveAll();
+  _importPending = null;
+  document.getElementById('import-preview').style.display = 'none';
+  renderHistorial(); renderGrid(); renderStats();
+  showToast(`✅ Licencia de ${colabFinal.nombre} importada correctamente`);
+}
+
+// ── CALENDARIO ────────────────────────────────────────────────────
+const DEPT_COLORS = {
+  'Diseño':       '#7c3aed',
+  'Cuentas':      '#0369a1',
+  'Producciones': '#b45309',
+  'Dirección':    '#374151',
+};
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const DIAS_CORTOS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+
+let calYear  = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-based
+let calView  = 'mes'; // 'mes' | 'gantt'
+
+function setCalView(v) {
+  calView = v;
+  document.getElementById('vbtn-mes').classList.toggle('active',   v === 'mes');
+  document.getElementById('vbtn-gantt').classList.toggle('active', v === 'gantt');
+  document.getElementById('cal-mes-wrap').style.display   = v === 'mes'   ? 'block' : 'none';
+  document.getElementById('cal-gantt-wrap').style.display = v === 'gantt' ? 'block' : 'none';
+  renderCalendario();
+}
+
+function calMove(dir) { // dir = -1 | +1
+  calMonth += dir;
+  if (calMonth < 0)  { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0;  calYear++; }
+  renderCalendario();
+}
+function calGoToday() {
+  const now = new Date();
+  calYear  = now.getFullYear();
+  calMonth = now.getMonth();
+  renderCalendario();
+}
+
+// Devuelve todas las licencias activas (aprobadas + pendientes) que tocan un día YYYY-MM-DD
+function licsEnDia(dateStr) {
+  const deptFil = document.getElementById('cal-fil-dept') ? document.getElementById('cal-fil-dept').value : '';
+  return licencias.filter(l => {
+    if (l.estado === 'rechazada') return false;
+    if (deptFil && l.dept !== deptFil) return false;
+    return (l.fracciones || []).some(f => f.desde <= dateStr && f.hasta >= dateStr);
+  });
+}
+
+function renderCalendario() {
+  // Label mes
+  document.getElementById('cal-month-label').textContent = `${MESES[calMonth]} ${calYear}`;
+
+  // Alertas: días con 3+ personas de licencia simultánea
+  renderCalAlerts();
+
+  if (calView === 'mes') renderCalMes();
+  else renderCalGantt();
+}
+
+function renderCalAlerts() {
+  // Buscar días del mes donde hay 3+ personas con licencia aprobada
+  const deptFil = document.getElementById('cal-fil-dept') ? document.getElementById('cal-fil-dept').value : '';
+  const diasEnMes = new Date(calYear, calMonth + 1, 0).getDate();
+  const alertDays = [];
+
+  for (let d = 1; d <= diasEnMes; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(ds + 'T12:00:00').getDay();
+    if (dow === 0 || dow === 6) continue; // ignorar finde
+    const aprobadas = licencias.filter(l => {
+      if (l.estado !== 'aprobada') return false;
+      if (deptFil && l.dept !== deptFil) return false;
+      return (l.fracciones || []).some(f => f.desde <= ds && f.hasta >= ds);
+    });
+    if (aprobadas.length >= 3) {
+      alertDays.push({ ds, n: aprobadas.length, nombres: aprobadas.map(l => l.nombre).join(', ') });
+    }
+  }
+
+  const wrap = document.getElementById('cal-alerts');
+  if (!alertDays.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `
+    <div class="cal-alert">
+      <span>⚠️</span>
+      <div>
+        <div>Hay días con 3 o más personas de licencia simultánea este mes:</div>
+        <div class="cal-alert-list">
+          ${alertDays.slice(0, 5).map(a => `<div class="cal-alert-item">· ${fmtDate(a.ds)}: ${a.n} personas (${a.nombres})</div>`).join('')}
+          ${alertDays.length > 5 ? `<div class="cal-alert-item">· y ${alertDays.length - 5} días más...</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderCalMes() {
+  const firstDay = new Date(calYear, calMonth, 1);
+  // Lunes=0 en nuestra grilla; getDay() devuelve 0=dom,1=lun...
+  let startOffset = firstDay.getDay() - 1;
+  if (startOffset < 0) startOffset = 6; // domingo
+
+  const diasEnMes   = new Date(calYear, calMonth + 1, 0).getDate();
+  const diasEnAntes = new Date(calYear, calMonth, 0).getDate();
+  const hoy = new Date().toISOString().split('T')[0];
+  const deptFil = document.getElementById('cal-fil-dept') ? document.getElementById('cal-fil-dept').value : '';
+
+  let html = '';
+  const totalCeldas = Math.ceil((startOffset + diasEnMes) / 7) * 7;
+
+  for (let i = 0; i < totalCeldas; i++) {
+    let dayNum, dateStr, isOther = false;
+    if (i < startOffset) {
+      dayNum = diasEnAntes - startOffset + i + 1;
+      const m = calMonth === 0 ? 12 : calMonth;
+      const y = calMonth === 0 ? calYear - 1 : calYear;
+      dateStr = `${y}-${String(m).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+      isOther = true;
+    } else if (i >= startOffset + diasEnMes) {
+      dayNum = i - startOffset - diasEnMes + 1;
+      const m = calMonth === 11 ? 1 : calMonth + 2;
+      const y = calMonth === 11 ? calYear + 1 : calYear;
+      dateStr = `${y}-${String(m).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+      isOther = true;
+    } else {
+      dayNum = i - startOffset + 1;
+      dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(dayNum).padStart(2,'0')}`;
+    }
+
+    const dow = new Date(dateStr + 'T12:00:00').getDay(); // 0=dom,6=sab
+    const isWeekend = dow === 0 || dow === 6;
+    const isToday   = dateStr === hoy;
+
+    const lics = licsEnDia(dateStr);
+    const MAX_PILLS = 2;
+    const pills = lics.slice(0, MAX_PILLS).map(l =>
+      `<span class="cal-pill ${l.estado}" title="${l.nombre} · ${l.estado}">${l.nombre}</span>`
+    ).join('');
+    const more = lics.length > MAX_PILLS
+      ? `<span class="cal-more">+${lics.length - MAX_PILLS} más</span>` : '';
+
+    html += `<div class="cal-day${isOther ? ' other-month' : ''}${isWeekend ? ' weekend' : ''}${isToday ? ' today-day' : ''}">
+      <div class="cal-day-num">${dayNum}</div>
+      ${pills}${more}
+    </div>`;
+  }
+  document.getElementById('cal-days').innerHTML = html;
+}
+
+function renderCalGantt() {
+  const diasEnMes = new Date(calYear, calMonth + 1, 0).getDate();
+  const hoy = new Date().toISOString().split('T')[0];
+  const deptFil = document.getElementById('cal-fil-dept') ? document.getElementById('cal-fil-dept').value : '';
+
+  // Columnas de días del mes
+  const days = [];
+  for (let d = 1; d <= diasEnMes; d++) {
+    const ds = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dow = new Date(ds + 'T12:00:00').getDay();
+    days.push({ ds, d, dow, isWeekend: dow === 0 || dow === 6, isToday: ds === hoy });
+  }
+
+  // Header de días
+  const hdCells = days.map(dy =>
+    `<div class="cal-gantt-day-hd${dy.isWeekend ? ' weekend-hd' : ''}" title="${dy.ds}">
+      ${dy.dow === 1 ? `<span style="font-size:8px;display:block;opacity:0.6;">${DIAS_CORTOS[0]}</span>` : ''}
+      ${dy.d}
+    </div>`
+  ).join('');
+
+  // Filas de colaboradores
+  let colabsFil = deptFil
+    ? colaboradores.filter(c => c.dept === deptFil)
+    : colaboradores;
+
+  // Solo mostrar colabs con alguna lic en el mes (o todos si no hay ninguna)
+  const colabsConLic = colabsFil.filter(c => {
+    return licencias.some(l => {
+      if (l.colabId !== c.id || l.estado === 'rechazada') return false;
+      return (l.fracciones || []).some(f => {
+        const mesStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}`;
+        return f.desde.startsWith(mesStr.slice(0,7)) || f.hasta.startsWith(mesStr.slice(0,7))
+          || (f.desde <= mesStr + '-01' && f.hasta >= mesStr + '-' + String(diasEnMes).padStart(2,'0'));
+      });
+    });
+  });
+  const colabsToShow = colabsConLic.length ? colabsConLic : colabsFil;
+
+  const rows = colabsToShow.map(c => {
+    const deptColor = DEPT_COLORS[c.dept] || '#6b7280';
+
+    // Celdas de fondo
+    const cells = days.map(dy =>
+      `<div class="cal-gantt-cell${dy.isWeekend ? ' weekend-cell' : ''}${dy.isToday ? ' today-cell' : ''}"></div>`
+    ).join('');
+
+    // Barras de licencia (posicionadas como % del ancho)
+    const licsColab = licencias.filter(l => l.colabId === c.id && l.estado !== 'rechazada');
+    const bars = licsColab.map(l => {
+      return (l.fracciones || []).map(f => {
+        // Intersección con el mes
+        const mesStart = `${calYear}-${String(calMonth+1).padStart(2,'0')}-01`;
+        const mesEnd   = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(diasEnMes).padStart(2,'0')}`;
+        const barStart = f.desde > mesStart ? f.desde : mesStart;
+        const barEnd   = f.hasta < mesEnd   ? f.hasta : mesEnd;
+        if (barStart > barEnd) return '';
+
+        const startD = parseInt(barStart.split('-')[2]) - 1; // 0-based
+        const endD   = parseInt(barEnd.split('-')[2]) - 1;
+        const left   = (startD / diasEnMes) * 100;
+        const width  = ((endD - startD + 1) / diasEnMes) * 100;
+        const label  = calcWorkdays(f.desde, f.hasta) + ' días';
+
+        return `<div class="cal-gantt-bar ${l.estado}"
+          style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%"
+          title="${c.nombre}: ${fmtDate(f.desde)} → ${fmtDate(f.hasta)} (${label})"
+        >${label}</div>`;
+      }).join('');
+    }).join('');
+
+    return `<div class="cal-gantt-row">
+      <div class="cal-gantt-name">
+        <div class="cal-gantt-dept-dot" style="background:${deptColor}"></div>
+        ${c.nombre}
+      </div>
+      <div class="cal-gantt-cells">
+        ${cells}
+        ${bars}
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('cal-gantt').innerHTML = `
+    <div class="cal-gantt-header">
+      <div class="cal-gantt-name-col">Colaborador</div>
+      <div class="cal-gantt-days-header">${hdCells}</div>
+    </div>
+    ${rows || '<div class="empty-state" style="padding:30px;">Sin licencias registradas para este mes</div>'}
+  `;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+// Precarga de datos (importación masiva 28/07/2026)
+// Solo carga si el localStorage está vacío (primera vez)
+(function seedData() {
+  const colabsGuardados  = localStorage.getItem('oct_colabs_v2');
+  const licsGuardadas    = localStorage.getItem('oct_lic_v2');
+  if (colabsGuardados && licsGuardadas) return; // ya hay datos, no pisar
+
+  const seedColabs = [{"id":1,"nombre":"Pía","dept":"Diseño","diasTotal":10},{"id":2,"nombre":"Vicky","dept":"Diseño","diasTotal":10},{"id":3,"nombre":"Euge","dept":"Diseño","diasTotal":10},{"id":4,"nombre":"Agos","dept":"Diseño","diasTotal":10},{"id":5,"nombre":"Federica","dept":"Cuentas","diasTotal":5},{"id":6,"nombre":"Pao","dept":"Cuentas","diasTotal":20},{"id":7,"nombre":"Belén","dept":"Cuentas","diasTotal":10},{"id":8,"nombre":"Clara","dept":"Cuentas","diasTotal":10},{"id":9,"nombre":"Maxi","dept":"Dirección","diasTotal":20},{"id":10,"nombre":"Gabi","dept":"Dirección","diasTotal":20}];
+  const seedLics = [{"id":1001,"colabId":4,"nombre":"Agos","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-07-20","hasta":"2026-07-24"},{"desde":"2026-10-30","hasta":"2026-11-04"}],"dias":9,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1002,"colabId":2,"nombre":"Vicky","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-02-01","hasta":"2026-02-08"},{"desde":"2026-02-09","hasta":"2026-02-15"}],"dias":10,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1003,"colabId":1,"nombre":"Pía","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-09"},{"desde":"2026-01-12","hasta":"2026-01-18"}],"dias":11,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1004,"colabId":6,"nombre":"Pao","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-15"},{"desde":"2026-04-06","hasta":"2026-04-17"}],"dias":20,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1005,"colabId":5,"nombre":"Federica","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-09"}],"dias":6,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1006,"colabId":8,"nombre":"Clara","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-08-10","hasta":"2026-08-21"}],"dias":10,"notas":"","creado":"2026-06-08T00:00:00.000Z"},{"id":1007,"colabId":3,"nombre":"Euge","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-08-17","hasta":"2026-08-21"},{"desde":"2026-10-19","hasta":"2026-10-23"}],"dias":10,"notas":"","creado":"2026-07-28T00:00:00.000Z"}];
+
+  localStorage.setItem('oct_colabs_v2', JSON.stringify(seedColabs));
+  localStorage.setItem('oct_lic_v2',    JSON.stringify(seedLics));
+
+  // Recargar el estado en memoria
+  colaboradores = seedColabs;
+  licencias     = seedLics;
+})();
+
+populateColabSelects();
+renderFracciones();
+renderStats();
+renderGrid();
+</script>
+</body>
+</html>
