@@ -246,6 +246,20 @@
   .match-new  { color: var(--accent2);  font-weight: 700; }
   .match-none { color: var(--rejected); font-weight: 700; }
 
+  /* LOADING */
+  #loading-overlay {
+    position: fixed; inset: 0; background: rgba(245,243,239,0.92);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9999; gap: 14px;
+  }
+  .loading-spinner {
+    width: 36px; height: 36px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-txt { font-size: 13px; color: var(--text2); font-weight: 600; }
+
   /* ── CALENDARIO ── */
   .cal-toolbar {
     display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap;
@@ -396,6 +410,11 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
+
+<div id="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-txt">🐙 Conectando con la base de datos...</div>
+</div>
 
 <header>
   <div class="emoji">🐙</div>
@@ -622,15 +641,100 @@ const DEFAULT_COLABS = [
   { id: 10, nombre: "Gabi",     dept: "Dirección", diasTotal: 20 },
 ];
 
-let colaboradores = JSON.parse(localStorage.getItem('oct_colabs_v2') || 'null') || JSON.parse(JSON.stringify(DEFAULT_COLABS));
-let licencias     = JSON.parse(localStorage.getItem('oct_lic_v2')    || '[]');
+// ── SUPABASE CONFIG ───────────────────────────────────────────────
+const SUPA_URL = 'https://nsxpxivqlvohyyijdnak.supabase.co';
+const SUPA_KEY = 'sb_publishable_SZk8i6kb7C05-8I0oS7DEg_wk-OxiIN';
+
+async function supaFetch(path, options = {}) {
+  const res = await fetch(SUPA_URL + '/rest/v1/' + path, {
+    headers: {
+      'apikey': SUPA_KEY,
+      'Authorization': 'Bearer ' + SUPA_KEY,
+      'Content-Type': 'application/json',
+      'Prefer': options.prefer || 'return=representation',
+      ...options.headers
+    },
+    ...options
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// ── ESTADO (en memoria, cargado desde Supabase) ───────────────────
+let colaboradores = [];
+let licencias     = [];
 let fracciones    = [{ desde: '', hasta: '' }]; // filas del formulario
 let currentTab    = 'equipo';
 const DEPTS       = ['Diseño','Cuentas','Producciones','Dirección'];
 
-function saveAll() {
-  localStorage.setItem('oct_colabs_v2', JSON.stringify(colaboradores));
-  localStorage.setItem('oct_lic_v2',    JSON.stringify(licencias));
+async function saveColab(c) {
+  await supaFetch('colaboradores?on_conflict=id', {
+    method: 'POST',
+    prefer: 'return=minimal',
+    headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ id: c.id, nombre: c.nombre, dept: c.dept, dias_total: c.diasTotal })
+  });
+}
+
+async function deleteColab(id) {
+  await supaFetch('colaboradores?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
+}
+
+async function saveLicencia(l) {
+  await supaFetch('licencias?on_conflict=id', {
+    method: 'POST',
+    prefer: 'return=minimal',
+    headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({
+      id: l.id, colab_id: l.colabId, nombre: l.nombre, dept: l.dept,
+      estado: l.estado, fracciones: l.fracciones, dias: l.dias,
+      notas: l.notas || '', creado: l.creado || new Date().toISOString()
+    })
+  });
+}
+
+async function deleteLicencia(id) {
+  await supaFetch('licencias?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
+}
+
+async function updateLicenciaEstado(id, estado) {
+  await supaFetch('licencias?id=eq.' + id, {
+    method: 'PATCH',
+    prefer: 'return=minimal',
+    body: JSON.stringify({ estado })
+  });
+}
+
+async function loadAll() {
+  showLoading(true);
+  try {
+    const [cols, lics] = await Promise.all([
+      supaFetch('colaboradores?order=id'),
+      supaFetch('licencias?order=id')
+    ]);
+    colaboradores = (cols || []).map(c => ({
+      id: c.id, nombre: c.nombre, dept: c.dept, diasTotal: c.dias_total
+    }));
+    licencias = (lics || []).map(l => ({
+      id: l.id, colabId: l.colab_id, nombre: l.nombre, dept: l.dept,
+      estado: l.estado, fracciones: l.fracciones || [], dias: l.dias,
+      notas: l.notas, creado: l.creado
+    }));
+  } catch(e) {
+    showToast('⚠️ Error conectando con la base de datos');
+    console.error(e);
+  }
+  showLoading(false);
+}
+
+function showLoading(on) {
+  let el = document.getElementById('loading-overlay');
+  if (!el) return;
+  el.style.display = on ? 'flex' : 'none';
 }
 
 // ── UTILS ─────────────────────────────────────────────────────────
@@ -822,7 +926,7 @@ function clearForm() {
   document.getElementById('calc-wrap').style.display = 'none';
 }
 
-function guardarLicencia() {
+async function guardarLicencia() {
   const colabId = parseInt(document.getElementById('sel-colab').value);
   const estado  = document.getElementById('sel-estado').value;
   const notas   = document.getElementById('inp-notas').value.trim();
@@ -833,16 +937,14 @@ function guardarLicencia() {
 
   const dias  = validFracs.reduce((s,f) => s + calcWorkdays(f.desde, f.hasta), 0);
   const colab = colaboradores.find(c => c.id === colabId);
+  const nueva = { id: Date.now(), colabId, nombre: colab.nombre, dept: colab.dept, estado, fracciones: validFracs, dias, notas, creado: new Date().toISOString() };
 
-  licencias.push({
-    id: Date.now(), colabId,
-    nombre: colab.nombre, dept: colab.dept,
-    estado, fracciones: validFracs, dias, notas,
-    creado: new Date().toISOString()
-  });
-
-  saveAll(); clearForm(); renderGrid(); renderStats();
-  showToast(`✅ Licencia de ${colab.nombre} guardada`);
+  try {
+    await saveLicencia(nueva);
+    licencias.push(nueva);
+    clearForm(); renderGrid(); renderStats();
+    showToast(`✅ Licencia de ${colab.nombre} guardada`);
+  } catch(e) { showToast('⚠️ Error al guardar'); console.error(e); }
 }
 
 // ── HISTORIAL ─────────────────────────────────────────────────────
@@ -887,22 +989,26 @@ function renderHistorial() {
   }).join('');
 }
 
-function cambiarEstado(id, nuevoEstado) {
+async function cambiarEstado(id, nuevoEstado) {
   const lic = licencias.find(l => l.id === id);
-  if (lic) {
-    lic.estado = nuevoEstado; saveAll();
+  if (!lic) return;
+  try {
+    await updateLicenciaEstado(id, nuevoEstado);
+    lic.estado = nuevoEstado;
     renderHistorial(); renderGrid(); renderStats();
     showToast(nuevoEstado === 'aprobada' ? '✅ Licencia aprobada' : '❌ Licencia rechazada');
-  }
+  } catch(e) { showToast('⚠️ Error al actualizar'); console.error(e); }
 }
 
-function eliminarLicencia(id) {
+async function eliminarLicencia(id) {
   const lic = licencias.find(l => l.id === id);
-  if (lic && confirm(`¿Eliminar la licencia de ${lic.nombre}?`)) {
+  if (!lic || !confirm(`¿Eliminar la licencia de ${lic.nombre}?`)) return;
+  try {
+    await deleteLicencia(id);
     licencias = licencias.filter(l => l.id !== id);
-    saveAll(); renderHistorial(); renderGrid(); renderStats();
+    renderHistorial(); renderGrid(); renderStats();
     showToast('🗑️ Licencia eliminada');
-  }
+  } catch(e) { showToast('⚠️ Error al eliminar'); console.error(e); }
 }
 
 // ── CONFIGURACIÓN ─────────────────────────────────────────────────
@@ -919,36 +1025,45 @@ function renderConfig() {
     </div>`).join('');
 }
 
-function updateColab(id) {
+async function updateColab(id) {
   const c = colaboradores.find(x => x.id === id);
   if (!c) return;
   c.nombre    = document.getElementById('cfg-nombre-' + id).value.trim();
   c.dept      = document.getElementById('cfg-dept-' + id).value;
   c.diasTotal = parseInt(document.getElementById('cfg-dias-' + id).value) || 20;
-  saveAll(); renderGrid(); populateColabSelects();
-  showToast('💾 Cambios guardados');
+  try {
+    await saveColab(c);
+    renderGrid(); populateColabSelects();
+    showToast('💾 Cambios guardados');
+  } catch(e) { showToast('⚠️ Error al guardar'); console.error(e); }
 }
 
-function eliminarColab(id) {
+async function eliminarColab(id) {
   const c = colaboradores.find(x => x.id === id);
   if (!c) return;
   if (!confirm(`¿Eliminar a ${c.nombre} del equipo? Sus licencias registradas se van a mantener.`)) return;
-  colaboradores = colaboradores.filter(x => x.id !== id);
-  saveAll(); renderConfig(); renderGrid(); populateColabSelects(); renderStats();
-  showToast('🗑️ Colaborador eliminado');
+  try {
+    await deleteColab(id);
+    colaboradores = colaboradores.filter(x => x.id !== id);
+    renderConfig(); renderGrid(); populateColabSelects(); renderStats();
+    showToast('🗑️ Colaborador eliminado');
+  } catch(e) { showToast('⚠️ Error al eliminar'); console.error(e); }
 }
 
-function agregarColab() {
+async function agregarColab() {
   const nombre = document.getElementById('new-nombre').value.trim();
   const dept   = document.getElementById('new-dept').value;
   const dias   = parseInt(document.getElementById('new-dias').value) || 20;
   if (!nombre) { showToast('⚠️ Ingresá un nombre'); return; }
-  const newId = Date.now();
-  colaboradores.push({ id: newId, nombre, dept, diasTotal: dias });
-  document.getElementById('new-nombre').value = '';
-  document.getElementById('new-dias').value   = '20';
-  saveAll(); renderConfig(); renderGrid(); populateColabSelects(); renderStats();
-  showToast(`✅ ${nombre} agregado al equipo`);
+  const nuevo = { id: Date.now(), nombre, dept, diasTotal: dias };
+  try {
+    await saveColab(nuevo);
+    colaboradores.push(nuevo);
+    document.getElementById('new-nombre').value = '';
+    document.getElementById('new-dias').value   = '20';
+    renderConfig(); renderGrid(); populateColabSelects(); renderStats();
+    showToast(`✅ ${nombre} agregado al equipo`);
+  } catch(e) { showToast('⚠️ Error al guardar'); console.error(e); }
 }
 
 // ── EXPORTAR HISTORIAL COMPLETO ────────────────────────────────────
@@ -1225,34 +1340,27 @@ function cancelarImport() {
   document.getElementById('import-preview').style.display = 'none';
 }
 
-function confirmarImport() {
+async function confirmarImport() {
   if (!_importPending) return;
   const { nombre, notas, estado, fracs, dias, colab } = _importPending;
 
   let colabFinal = colab;
-  if (!colabFinal) {
-    const newId = Date.now();
-    colabFinal = { id: newId, nombre, dept: 'Sin asignar', diasTotal: 20 };
-    colaboradores.push(colabFinal);
-    populateColabSelects();
-    renderGrid();
-  }
-
-  licencias.push({
-    id: Date.now() + 1,
-    colabId: colabFinal.id,
-    nombre: colabFinal.nombre,
-    dept: colabFinal.dept,
-    estado, fracciones: fracs, dias, notas,
-    creado: new Date().toISOString(),
-    importado: true
-  });
-
-  saveAll();
-  _importPending = null;
-  document.getElementById('import-preview').style.display = 'none';
-  renderHistorial(); renderGrid(); renderStats();
-  showToast(`✅ Licencia de ${colabFinal.nombre} importada correctamente`);
+  try {
+    if (!colabFinal) {
+      colabFinal = { id: Date.now(), nombre, dept: 'Sin asignar', diasTotal: 20 };
+      await saveColab(colabFinal);
+      colaboradores.push(colabFinal);
+      populateColabSelects();
+      renderGrid();
+    }
+    const nueva = { id: Date.now() + 1, colabId: colabFinal.id, nombre: colabFinal.nombre, dept: colabFinal.dept, estado, fracciones: fracs, dias, notas, creado: new Date().toISOString() };
+    await saveLicencia(nueva);
+    licencias.push(nueva);
+    _importPending = null;
+    document.getElementById('import-preview').style.display = 'none';
+    renderHistorial(); renderGrid(); renderStats();
+    showToast(`✅ Licencia de ${colabFinal.nombre} importada correctamente`);
+  } catch(e) { showToast('⚠️ Error al importar'); console.error(e); }
 }
 
 // ── CALENDARIO ────────────────────────────────────────────────────
@@ -1493,28 +1601,30 @@ function renderCalGantt() {
 }
 
 // ── INIT ──────────────────────────────────────────────────────────
-// Precarga de datos (importación masiva 28/07/2026)
-// Solo carga si el localStorage está vacío (primera vez)
-(function seedData() {
-  const colabsGuardados  = localStorage.getItem('oct_colabs_v2');
-  const licsGuardadas    = localStorage.getItem('oct_lic_v2');
-  if (colabsGuardados && licsGuardadas) return; // ya hay datos, no pisar
+const SEED_COLABS = [{"id":1,"nombre":"Pía","dept":"Diseño","diasTotal":10},{"id":2,"nombre":"Vicky","dept":"Diseño","diasTotal":10},{"id":3,"nombre":"Euge","dept":"Diseño","diasTotal":10},{"id":4,"nombre":"Agos","dept":"Diseño","diasTotal":10},{"id":5,"nombre":"Federica","dept":"Cuentas","diasTotal":5},{"id":6,"nombre":"Pao","dept":"Cuentas","diasTotal":20},{"id":7,"nombre":"Belén","dept":"Cuentas","diasTotal":10},{"id":8,"nombre":"Clara","dept":"Cuentas","diasTotal":10},{"id":9,"nombre":"Maxi","dept":"Dirección","diasTotal":20},{"id":10,"nombre":"Gabi","dept":"Dirección","diasTotal":20}];
+const SEED_LICS   = [{"id":1001,"colabId":4,"nombre":"Agos","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-07-20","hasta":"2026-07-24"},{"desde":"2026-10-30","hasta":"2026-11-04"}],"dias":9,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1002,"colabId":2,"nombre":"Vicky","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-02-01","hasta":"2026-02-08"},{"desde":"2026-02-09","hasta":"2026-02-15"}],"dias":10,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1003,"colabId":1,"nombre":"Pía","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-09"},{"desde":"2026-01-12","hasta":"2026-01-18"}],"dias":11,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1004,"colabId":6,"nombre":"Pao","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-15"},{"desde":"2026-04-06","hasta":"2026-04-17"}],"dias":20,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1005,"colabId":5,"nombre":"Federica","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-09"}],"dias":6,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1006,"colabId":8,"nombre":"Clara","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-08-10","hasta":"2026-08-21"}],"dias":10,"notas":"","creado":"2026-06-08T00:00:00.000Z"},{"id":1007,"colabId":3,"nombre":"Euge","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-08-17","hasta":"2026-08-21"},{"desde":"2026-10-19","hasta":"2026-10-23"}],"dias":10,"notas":"","creado":"2026-07-28T00:00:00.000Z"}];
 
-  const seedColabs = [{"id":1,"nombre":"Pía","dept":"Diseño","diasTotal":10},{"id":2,"nombre":"Vicky","dept":"Diseño","diasTotal":10},{"id":3,"nombre":"Euge","dept":"Diseño","diasTotal":10},{"id":4,"nombre":"Agos","dept":"Diseño","diasTotal":10},{"id":5,"nombre":"Federica","dept":"Cuentas","diasTotal":5},{"id":6,"nombre":"Pao","dept":"Cuentas","diasTotal":20},{"id":7,"nombre":"Belén","dept":"Cuentas","diasTotal":10},{"id":8,"nombre":"Clara","dept":"Cuentas","diasTotal":10},{"id":9,"nombre":"Maxi","dept":"Dirección","diasTotal":20},{"id":10,"nombre":"Gabi","dept":"Dirección","diasTotal":20}];
-  const seedLics = [{"id":1001,"colabId":4,"nombre":"Agos","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-07-20","hasta":"2026-07-24"},{"desde":"2026-10-30","hasta":"2026-11-04"}],"dias":9,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1002,"colabId":2,"nombre":"Vicky","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-02-01","hasta":"2026-02-08"},{"desde":"2026-02-09","hasta":"2026-02-15"}],"dias":10,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1003,"colabId":1,"nombre":"Pía","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-09"},{"desde":"2026-01-12","hasta":"2026-01-18"}],"dias":11,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1004,"colabId":6,"nombre":"Pao","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-15"},{"desde":"2026-04-06","hasta":"2026-04-17"}],"dias":20,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1005,"colabId":5,"nombre":"Federica","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-01-02","hasta":"2026-01-09"}],"dias":6,"notas":"","creado":"2026-06-05T00:00:00.000Z"},{"id":1006,"colabId":8,"nombre":"Clara","dept":"Cuentas","estado":"aprobada","fracciones":[{"desde":"2026-08-10","hasta":"2026-08-21"}],"dias":10,"notas":"","creado":"2026-06-08T00:00:00.000Z"},{"id":1007,"colabId":3,"nombre":"Euge","dept":"Diseño","estado":"aprobada","fracciones":[{"desde":"2026-08-17","hasta":"2026-08-21"},{"desde":"2026-10-19","hasta":"2026-10-23"}],"dias":10,"notas":"","creado":"2026-07-28T00:00:00.000Z"}];
+async function boot() {
+  showLoading(true);
+  await loadAll();
 
-  localStorage.setItem('oct_colabs_v2', JSON.stringify(seedColabs));
-  localStorage.setItem('oct_lic_v2',    JSON.stringify(seedLics));
+  // Si la base está vacía, cargamos el seed inicial
+  if (colaboradores.length === 0) {
+    try {
+      for (const c of SEED_COLABS) await saveColab(c);
+      for (const l of SEED_LICS)   await saveLicencia(l);
+      await loadAll();
+    } catch(e) { console.error('Error cargando datos iniciales:', e); }
+  }
 
-  // Recargar el estado en memoria
-  colaboradores = seedColabs;
-  licencias     = seedLics;
-})();
+  populateColabSelects();
+  renderFracciones();
+  renderStats();
+  renderGrid();
+  showLoading(false);
+}
 
-populateColabSelects();
-renderFracciones();
-renderStats();
-renderGrid();
+boot();
 </script>
 </body>
 </html>
