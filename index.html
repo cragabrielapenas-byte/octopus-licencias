@@ -642,14 +642,15 @@ const DEFAULT_COLABS = [
 ];
 
 // ── SUPABASE CONFIG ───────────────────────────────────────────────
-const SUPA_URL = 'https://nsxpxivqlvohyyijdnak.supabase.co';
-const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5zeHB4aXZxbHZvaHl5aWpkbmFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNjM2MTYsImV4cCI6MjEwMDgzOTYxNn0.ysH20eAcaKHm9bhgqKoh7IFr267gFTrKWc9txAy1DNQ';
+const SUPA_URL = 'https://hzovohqabxocrscvukhd.supabase.co';
+const SUPA_KEY = 'sb_publishable_EV2fwJh32Ibaxs7JszIBlQ_ROUQixr0';
+const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b3ZvaHFhYnhvY3JzY3Z1a2hkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNjMzMzIsImV4cCI6MjEwMDgzOTMzMn0.MjGqLsWg6fhOKJ3zgVwpPP3TprNQ-iuT_VPwRgWBVuw';
 
 async function supaFetch(path, options = {}) {
   const res = await fetch(SUPA_URL + '/rest/v1/' + path, {
     headers: {
-      'apikey': SUPA_KEY,
-      'Authorization': 'Bearer ' + SUPA_KEY,
+      'apikey': SUPA_ANON,
+      'Authorization': 'Bearer ' + SUPA_ANON,
       'Content-Type': 'application/json',
       'Prefer': options.prefer || 'return=representation',
       ...options.headers
