@@ -407,6 +407,7 @@
   .cal-alert-list { margin-top: 4px; }
   .cal-alert-item { font-weight: 400; margin-top: 2px; color: var(--text2); }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -644,87 +645,53 @@ const DEFAULT_COLABS = [
 // ── SUPABASE CONFIG ───────────────────────────────────────────────
 const SUPA_URL = 'https://hzovohqabxocrscvukhd.supabase.co';
 const SUPA_KEY = 'sb_publishable_EV2fwJh32Ibaxs7JszIBlQ_ROUQixr0';
-const SUPA_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh6b3ZvaHFhYnhvY3JzY3Z1a2hkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNjMzMzIsImV4cCI6MjEwMDgzOTMzMn0.MjGqLsWg6fhOKJ3zgVwpPP3TprNQ-iuT_VPwRgWBVuw';
-
-async function supaFetch(path, options = {}) {
-  const res = await fetch(SUPA_URL + '/rest/v1/' + path, {
-    headers: {
-      'apikey': SUPA_ANON,
-      'Authorization': 'Bearer ' + SUPA_ANON,
-      'Content-Type': 'application/json',
-      'Prefer': options.prefer || 'return=representation',
-      ...options.headers
-    },
-    ...options
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(err);
-  }
-  const text = await res.text();
-  return text ? JSON.parse(text) : null;
-}
+const db = supabase.createClient(SUPA_URL, SUPA_KEY);
 
 // ── ESTADO (en memoria, cargado desde Supabase) ───────────────────
 let colaboradores = [];
 let licencias     = [];
-let fracciones    = [{ desde: '', hasta: '' }]; // filas del formulario
+let fracciones    = [{ desde: '', hasta: '' }];
 let currentTab    = 'equipo';
 const DEPTS       = ['Diseño','Cuentas','Producciones','Dirección'];
 
 async function saveColab(c) {
-  await supaFetch('colaboradores?on_conflict=id', {
-    method: 'POST',
-    prefer: 'return=minimal',
-    headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({ id: c.id, nombre: c.nombre, dept: c.dept, dias_total: c.diasTotal })
-  });
+  const { error } = await db.from('colaboradores').upsert({ id: c.id, nombre: c.nombre, dept: c.dept, dias_total: c.diasTotal });
+  if (error) throw error;
 }
 
 async function deleteColab(id) {
-  await supaFetch('colaboradores?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
+  const { error } = await db.from('colaboradores').delete().eq('id', id);
+  if (error) throw error;
 }
 
 async function saveLicencia(l) {
-  await supaFetch('licencias?on_conflict=id', {
-    method: 'POST',
-    prefer: 'return=minimal',
-    headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify({
-      id: l.id, colab_id: l.colabId, nombre: l.nombre, dept: l.dept,
-      estado: l.estado, fracciones: l.fracciones, dias: l.dias,
-      notas: l.notas || '', creado: l.creado || new Date().toISOString()
-    })
+  const { error } = await db.from('licencias').upsert({
+    id: l.id, colab_id: l.colabId, nombre: l.nombre, dept: l.dept,
+    estado: l.estado, fracciones: l.fracciones, dias: l.dias,
+    notas: l.notas || '', creado: l.creado || new Date().toISOString()
   });
+  if (error) throw error;
 }
 
 async function deleteLicencia(id) {
-  await supaFetch('licencias?id=eq.' + id, { method: 'DELETE', prefer: 'return=minimal' });
+  const { error } = await db.from('licencias').delete().eq('id', id);
+  if (error) throw error;
 }
 
 async function updateLicenciaEstado(id, estado) {
-  await supaFetch('licencias?id=eq.' + id, {
-    method: 'PATCH',
-    prefer: 'return=minimal',
-    body: JSON.stringify({ estado })
-  });
+  const { error } = await db.from('licencias').update({ estado }).eq('id', id);
+  if (error) throw error;
 }
 
 async function loadAll() {
   showLoading(true);
   try {
-    const [cols, lics] = await Promise.all([
-      supaFetch('colaboradores?order=id'),
-      supaFetch('licencias?order=id')
-    ]);
-    colaboradores = (cols || []).map(c => ({
-      id: c.id, nombre: c.nombre, dept: c.dept, diasTotal: c.dias_total
-    }));
-    licencias = (lics || []).map(l => ({
-      id: l.id, colabId: l.colab_id, nombre: l.nombre, dept: l.dept,
-      estado: l.estado, fracciones: l.fracciones || [], dias: l.dias,
-      notas: l.notas, creado: l.creado
-    }));
+    const { data: cols, error: e1 } = await db.from('colaboradores').select('*').order('id');
+    const { data: lics, error: e2 } = await db.from('licencias').select('*').order('id');
+    if (e1) throw e1;
+    if (e2) throw e2;
+    colaboradores = (cols || []).map(c => ({ id: c.id, nombre: c.nombre, dept: c.dept, diasTotal: c.dias_total }));
+    licencias     = (lics || []).map(l => ({ id: l.id, colabId: l.colab_id, nombre: l.nombre, dept: l.dept, estado: l.estado, fracciones: l.fracciones || [], dias: l.dias, notas: l.notas, creado: l.creado }));
   } catch(e) {
     showToast('⚠️ Error conectando con la base de datos');
     console.error(e);
@@ -733,9 +700,8 @@ async function loadAll() {
 }
 
 function showLoading(on) {
-  let el = document.getElementById('loading-overlay');
-  if (!el) return;
-  el.style.display = on ? 'flex' : 'none';
+  const el = document.getElementById('loading-overlay');
+  if (el) el.style.display = on ? 'flex' : 'none';
 }
 
 // ── UTILS ─────────────────────────────────────────────────────────
