@@ -643,7 +643,7 @@ const DEFAULT_COLABS = [
 
 // ── SUPABASE CONFIG ───────────────────────────────────────────────
 const SUPA_URL = 'https://nsxpxivqlvohyyijdnak.supabase.co';
-const SUPA_KEY = 'sb_publishable_SZk8i6kb7C05-8I0oS7DEg_wk-OxiIN';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5zeHB4aXZxbHZvaHl5aWpkbmFrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNjM2MTYsImV4cCI6MjEwMDgzOTYxNn0.ysH20eAcaKHm9bhgqKoh7IFr267gFTrKWc9txAy1DNQ';
 
 async function supaFetch(path, options = {}) {
   const res = await fetch(SUPA_URL + '/rest/v1/' + path, {
